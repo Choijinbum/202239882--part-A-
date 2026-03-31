@@ -3,14 +3,25 @@ const path = require('path');
 const fs = require('fs');
 const fsPromises = require('fs').promises;
 
-const logEvents = require('./logEvents');
+// Import logEvents with destructuring to prevent TypeError
+const { logEvents } = require('./logEvents'); 
 const EventEmitter = require('events');
 class Emitter extends EventEmitter { };
-// initialize object 
-const myEmitter = new Emitter();
-myEmitter.on('log', (msg, fileName) => logEvents(msg, fileName));
-const PORT = process.env.PORT || 3500;
 
+// Initialize object
+const myEmitter = new Emitter();
+
+// Listen for the 'log' event and safely call logEvents
+myEmitter.on('log', (msg, fileName) => {
+    if (typeof logEvents === 'function') {
+        logEvents(msg, fileName);
+    }
+});
+
+// Define the server port (Default: 3500)
+const PORT = process.env.PORT || 3500; 
+
+// Function to serve static files
 const serveFile = async (filePath, contentType, response) => {
     try {
         const rawData = await fsPromises.readFile(
@@ -35,7 +46,9 @@ const serveFile = async (filePath, contentType, response) => {
 }
 
 const server = http.createServer((req, res) => {
-    console.log(req.url, req.method);
+    // [Assignment] Print the requester's name to the terminal for every request
+    console.log(`[Author: Choi Jin-bum] Request: ${req.url} ${req.method}`);
+    
     myEmitter.emit('log', `${req.url}\t${req.method}`, 'reqLog.txt');
 
     const extension = path.extname(req.url);
@@ -43,26 +56,13 @@ const server = http.createServer((req, res) => {
     let contentType;
 
     switch (extension) {
-        case '.css':
-            contentType = 'text/css';
-            break;
-        case '.js':
-            contentType = 'text/javascript';
-            break;
-        case '.json':
-            contentType = 'application/json';
-            break;
-        case '.jpg':
-            contentType = 'image/jpeg';
-            break;
-        case '.png':
-            contentType = 'image/png';
-            break;
-        case '.txt':
-            contentType = 'text/plain';
-            break;
-        default:
-            contentType = 'text/html';
+        case '.css': contentType = 'text/css'; break;
+        case '.js': contentType = 'text/javascript'; break;
+        case '.json': contentType = 'application/json'; break;
+        case '.jpg': contentType = 'image/jpeg'; break;
+        case '.png': contentType = 'image/png'; break;
+        case '.txt': contentType = 'text/plain'; break;
+        default: contentType = 'text/html';
     }
 
     let filePath =
@@ -74,7 +74,7 @@ const server = http.createServer((req, res) => {
                     ? path.join(__dirname, 'views', req.url)
                     : path.join(__dirname, req.url);
 
-    // makes .html extension not required in the browser
+    // Make .html extension not required in the browser
     if (!extension && req.url.slice(-1) !== '/') filePath += '.html';
 
     const fileExists = fs.existsSync(filePath);
@@ -96,4 +96,11 @@ const server = http.createServer((req, res) => {
         }
     }
 });
-server.listen(PORT, () => console.log(`Server running on port ${PORT}`));
+
+// [Assignment] Print completion message and author name on server start
+server.listen(PORT, () => {
+    console.log(`Server running on port ${PORT}`);
+    console.log(`-----------------------------------------`);
+    console.log(`Assignment Part-A completed by Choi Jin-bum`);
+    console.log(`-----------------------------------------`);
+});
